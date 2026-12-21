@@ -196,3 +196,58 @@ class TestAccountService(TestCase):
             status.HTTP_404_NOT_FOUND
         )
         self.assertEqual(len(Account.all()), 0)
+    def test_delete_an_account(self):
+        """It should Delete an existing Account"""
+        account, other_account = self._create_accounts(2)
+
+        # Delete the first account
+        response = self.client.delete(
+            f"{BASE_URL}/{account.id}"
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_204_NO_CONTENT
+        )
+        self.assertEqual(response.data, b"")
+
+        # Verify the deleted account no longer exists
+        response = self.client.get(
+            f"{BASE_URL}/{account.id}"
+        )
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_404_NOT_FOUND
+        )
+
+        # Verify the other account remains unchanged
+        response = self.client.get(
+            f"{BASE_URL}/{other_account.id}"
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            response.get_json(),
+            other_account.serialize()
+        )
+    def test_delete_account_twice(self):
+        """It should return 204 when deleting an Account twice"""
+        account = self._create_accounts(1)[0]
+
+        # First deletion
+        response = self.client.delete(
+            f"{BASE_URL}/{account.id}"
+        )
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_204_NO_CONTENT
+        )
+
+        # Second deletion
+        response = self.client.delete(
+            f"{BASE_URL}/{account.id}"
+        )
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_204_NO_CONTENT
+        )
+        self.assertEqual(response.data, b"")
