@@ -251,3 +251,38 @@ class TestAccountService(TestCase):
             status.HTTP_204_NO_CONTENT
         )
         self.assertEqual(response.data, b"")
+    def test_list_all_accounts(self):
+        """It should List all Accounts"""
+        accounts = self._create_accounts(5)
+
+        response = self.client.get(BASE_URL)
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK
+        )
+
+        data = response.get_json()
+
+        # Verify the response is a list
+        self.assertIsInstance(data, list)
+
+        # Verify all five accounts are returned
+        self.assertEqual(len(data), 5)
+
+        # Verify account details regardless of order
+        expected = [account.serialize() for account in accounts]
+        self.assertCountEqual(data, expected)
+    def test_list_empty_accounts(self):
+        """It should return an empty list when no Accounts exist"""
+        response = self.client.get(BASE_URL)
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK
+        )
+
+        data = response.get_json()
+
+        self.assertIsInstance(data, list)
+        self.assertEqual(data, [])
