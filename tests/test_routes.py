@@ -153,3 +153,46 @@ class TestAccountService(TestCase):
             response.status_code,
             status.HTTP_405_METHOD_NOT_ALLOWED
         )
+    def test_update_an_account(self):
+        """It should Update an existing Account"""
+        account = self._create_accounts(1)[0]
+
+        # Change the customer's address
+        data = account.serialize()
+        data["address"] = "456 Updated Street"
+
+        # Send the update request
+        response = self.client.put(
+            f"{BASE_URL}/{account.id}",
+            json=data,
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        # Verify the returned account
+        updated_account = response.get_json()
+        self.assertEqual(updated_account["id"], account.id)
+        self.assertEqual(updated_account["address"], data["address"])
+        self.assertEqual(updated_account["name"], account.name)
+        self.assertEqual(updated_account["email"], account.email)
+
+        # Verify the changes were persisted
+        response = self.client.get(f"{BASE_URL}/{account.id}")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            response.get_json()["address"], data["address"]
+        )
+    def test_update_account_not_found(self):
+        """It should return 404 when updating a missing Account"""
+        account = AccountFactory()
+
+        response = self.client.put(
+            f"{BASE_URL}/0",
+            json=account.serialize(),
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_404_NOT_FOUND
+        )
+        self.assertEqual(len(Account.all()), 0)
