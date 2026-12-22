@@ -139,6 +139,7 @@ class TestAccountService(TestCase):
         self.assertEqual(data["address"], account.address)
         self.assertEqual(data["phone_number"], account.phone_number)
         self.assertEqual(data["date_joined"], str(account.date_joined))
+
     def test_account_not_found(self):
         """It should return 404 when an Account is not found"""
         response = self.client.get(f"{BASE_URL}/0")
@@ -146,6 +147,7 @@ class TestAccountService(TestCase):
             response.status_code,
             status.HTTP_404_NOT_FOUND
         )
+
     def test_method_not_allowed(self):
         """It should return 405 for an unsupported HTTP method"""
         response = self.client.post(f"{BASE_URL}/0")
@@ -153,6 +155,7 @@ class TestAccountService(TestCase):
             response.status_code,
             status.HTTP_405_METHOD_NOT_ALLOWED
         )
+
     def test_update_an_account(self):
         """It should Update an existing Account"""
         account = self._create_accounts(1)[0]
@@ -182,6 +185,7 @@ class TestAccountService(TestCase):
         self.assertEqual(
             response.get_json()["address"], data["address"]
         )
+
     def test_update_account_not_found(self):
         """It should return 404 when updating a missing Account"""
         account = AccountFactory()
@@ -196,6 +200,7 @@ class TestAccountService(TestCase):
             status.HTTP_404_NOT_FOUND
         )
         self.assertEqual(len(Account.all()), 0)
+
     def test_delete_an_account(self):
         """It should Delete an existing Account"""
         account, other_account = self._create_accounts(2)
@@ -229,6 +234,7 @@ class TestAccountService(TestCase):
             response.get_json(),
             other_account.serialize()
         )
+
     def test_delete_account_twice(self):
         """It should return 204 when deleting an Account twice"""
         account = self._create_accounts(1)[0]
@@ -251,6 +257,7 @@ class TestAccountService(TestCase):
             status.HTTP_204_NO_CONTENT
         )
         self.assertEqual(response.data, b"")
+
     def test_list_all_accounts(self):
         """It should List all Accounts"""
         accounts = self._create_accounts(5)
@@ -273,6 +280,7 @@ class TestAccountService(TestCase):
         # Verify account details regardless of order
         expected = [account.serialize() for account in accounts]
         self.assertCountEqual(data, expected)
+
     def test_list_empty_accounts(self):
         """It should return an empty list when no Accounts exist"""
         response = self.client.get(BASE_URL)
