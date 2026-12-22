@@ -12,12 +12,14 @@ from tests.factories import AccountFactory
 from service.common import status  # HTTP Status Codes
 from service.models import db, Account, init_db
 from service.routes import app
+from service import talisman
 
 DATABASE_URI = os.getenv(
     "DATABASE_URI", "postgresql://postgres:postgres@localhost:5432/postgres"
 )
 
 BASE_URL = "/accounts"
+HTTPS_ENVIRON = {"wsgi.url_scheme": "https"}
 
 
 ######################################################################
@@ -33,11 +35,17 @@ class TestAccountService(TestCase):
         app.config["DEBUG"] = False
         app.config["SQLALCHEMY_DATABASE_URI"] = DATABASE_URI
         app.logger.setLevel(logging.CRITICAL)
+
+        # Disable forced HTTPS during testing
+        cls.original_force_https = talisman.force_https
+        talisman.force_https = False
+
         init_db(app)
 
     @classmethod
     def tearDownClass(cls):
-        """Runs once before test suite"""
+        """Run once after all tests"""
+        talisman.force_https = cls.original_force_https
 
     def setUp(self):
         """Runs before each test"""
@@ -294,3 +302,48 @@ class TestAccountService(TestCase):
 
         self.assertIsInstance(data, list)
         self.assertEqual(data, [])
+
+    def test_security_headers(self):
+        """It should return the required security headers"""
+        response = self.client.get(
+            "/",
+            environ_overrides=HTTPS_ENVIRON
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        headers = response.headers
+
+        self.assertEqual(
+            headers.get("X-Frame-Options"),
+            "SAMEORIGIN"
+        )
+        self.assertEqual(
+            headers.get("X-Content-Type-Options"),
+            "nosniff"
+        )
+        self.assertEqual(
+            headers.get("Content-Security-Policy"),
+            "default-src 'self'; object-src 'none'"
+        )
+        self.assertEqual(
+            headers.get("Referrer-Policy"),
+            "strict-origin-when-cross-origin"
+        )
+
+    def test_cors_headers(self):
+        """It should return the required CORS header"""
+        response = self.client.get(
+            "/",
+            environ_overrides=HTTPS_ENVIRON
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK
+        )
+
+        self.assertEqual(
+            response.headers.get("Access-Control-Allow-Origin"),
+            "*"
+        )
